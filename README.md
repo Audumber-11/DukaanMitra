@@ -91,7 +91,7 @@ Then open:
 
 | Service | URL |
 | --- | --- |
-| Application | **http://localhost:8080** |
+| Application | https://dukaanmitra-brown.vercel.app/ |
 | API health check | http://localhost:8000/api/health |
 | Interactive API docs | http://localhost:8000/docs |
 
