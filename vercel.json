@@ -4,12 +4,13 @@
   "buildCommand": "cd frontend && npm install --no-audit --no-fund && npm run build",
   "outputDirectory": "frontend/dist",
   "functions": {
-    "api/[...path].py": {
+    "api/index.py": {
       "maxDuration": 30,
       "includeFiles": "backend/**"
     }
   },
   "rewrites": [
+    { "source": "/api/(.*)", "destination": "/api/index?__path=$1" },
     { "source": "/((?!api/).*)", "destination": "/index.html" }
   ]
 }
