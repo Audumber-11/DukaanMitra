@@ -31,3 +31,7 @@ Thumbs.db
 video-build/
 *.mp4
 !DukaanMitra-demo.mp4
+
+.vercel
+
+.vercel/
