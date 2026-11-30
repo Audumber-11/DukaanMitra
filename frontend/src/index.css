@@ -1,0 +1,110 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", "Segoe UI", "Nirmala UI", "Noto Sans Devanagari", ui-sans-serif,
+    system-ui, sans-serif;
+
+  --color-canvas: #f4f6f2;
+  --color-surface: #ffffff;
+  --color-line: #e1e7e0;
+  --color-ink-900: #0f231c;
+  --color-ink-700: #2b4038;
+  --color-ink-500: #5d6f66;
+  --color-ink-300: #94a39c;
+
+  --color-brand-50: #eef6f1;
+  --color-brand-100: #d8ecdf;
+  --color-brand-200: #b3d9c3;
+  --color-brand-500: #18805c;
+  --color-brand-600: #0f6b4c;
+  --color-brand-700: #0b5540;
+  --color-brand-800: #093f31;
+  --color-brand-900: #072e24;
+
+  --color-saffron-50: #fdf4e8;
+  --color-saffron-100: #fae7cd;
+  --color-saffron-500: #d97b21;
+  --color-saffron-600: #b4610f;
+  --color-saffron-700: #8f4c0c;
+
+  --color-danger-50: #fbeeee;
+  --color-danger-100: #f6dcdc;
+  --color-danger-500: #b23b3b;
+  --color-danger-600: #932f2f;
+
+  --color-info-50: #eef3f9;
+  --color-info-600: #2f5f8f;
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    @apply bg-canvas text-ink-900 font-sans antialiased;
+  }
+
+  * {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-brand-500);
+    outline-offset: 2px;
+  }
+
+  input[type="date"],
+  input[type="month"] {
+    min-height: 2.75rem;
+  }
+
+  ::selection {
+    background: var(--color-brand-100);
+  }
+}
+
+@layer utilities {
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+
+  .safe-bottom {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+}
+
+@keyframes dm-pulse-ring {
+  0% {
+    transform: scale(1);
+    opacity: 0.45;
+  }
+  100% {
+    transform: scale(1.65);
+    opacity: 0;
+  }
+}
+
+.dm-pulse-ring {
+  animation: dm-pulse-ring 1.8s cubic-bezier(0.22, 0.61, 0.36, 1) infinite;
+}
+
+@keyframes dm-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.dm-rise {
+  animation: dm-rise 0.22s ease-out both;
+}

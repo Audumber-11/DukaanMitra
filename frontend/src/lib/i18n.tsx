@@ -1,0 +1,781 @@
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
+import type { ReactNode } from "react";
+import type { Lang } from "./types";
+
+export const LANGUAGES: { value: Lang; label: string; short: string }[] = [
+  { value: "mr", label: "मराठी", short: "मराठी" },
+  { value: "hi", label: "हिंदी", short: "हिंदी" },
+  { value: "en", label: "English", short: "EN" },
+];
+
+type Dict = Record<string, Record<Lang, string>>;
+
+const STRINGS: Dict = {
+  "common.appName": { mr: "दुकानमित्र", hi: "दुकानमित्र", en: "DukaanMitra" },
+  "common.tagline": {
+    mr: "बोलून व्यवसाय सांभाळा",
+    hi: "बोलकर व्यापार संभालें",
+    en: "Run your shop by speaking",
+  },
+  "common.today": { mr: "आज", hi: "आज", en: "Today" },
+  "common.cancel": { mr: "रद्द करा", hi: "रद्द करें", en: "Cancel" },
+  "common.save": { mr: "जतन करा", hi: "सेव करें", en: "Save" },
+  "common.saving": { mr: "जतन होत आहे…", hi: "सेव हो रहा है…", en: "Saving…" },
+  "common.delete": { mr: "हटवा", hi: "हटाएँ", en: "Delete" },
+  "common.edit": { mr: "बदला", hi: "बदलें", en: "Edit" },
+  "common.add": { mr: "जोडा", hi: "जोड़ें", en: "Add" },
+  "common.close": { mr: "बंद करा", hi: "बंद करें", en: "Close" },
+  "common.confirm": { mr: "खात्री करा", hi: "पुष्टि करें", en: "Confirm" },
+  "common.loading": { mr: "लोड होत आहे…", hi: "लोड हो रहा है…", en: "Loading…" },
+  "common.search": { mr: "शोधा", hi: "खोजें", en: "Search" },
+  "common.all": { mr: "सर्व", hi: "सब", en: "All" },
+  "common.none": { mr: "काहीही नाही", hi: "कुछ नहीं", en: "None" },
+  "common.date": { mr: "तारीख", hi: "तारीख", en: "Date" },
+  "common.amount": { mr: "रक्कम", hi: "रकम", en: "Amount" },
+  "common.notes": { mr: "नोंद", hi: "टिप्पणी", en: "Notes" },
+  "common.total": { mr: "एकूण", hi: "कुल", en: "Total" },
+  "common.actions": { mr: "क्रिया", hi: "कार्रवाई", en: "Actions" },
+  "common.status": { mr: "स्थिती", hi: "स्थिति", en: "Status" },
+  "common.source": { mr: "स्रोत", hi: "स्रोत", en: "Source" },
+  "common.yes": { mr: "होय", hi: "हाँ", en: "Yes" },
+  "common.no": { mr: "नाही", hi: "नहीं", en: "No" },
+  "common.refresh": { mr: "रीफ्रेश", hi: "रीफ़्रेश", en: "Refresh" },
+  "common.retry": { mr: "पुन्हा प्रयत्न करा", hi: "फिर कोशिश करें", en: "Try again" },
+  "common.speak": { mr: "ऐकवा", hi: "सुनें", en: "Listen" },
+  "common.speaking": { mr: "बोलत आहे…", hi: "बोल रहा है…", en: "Speaking…" },
+  "common.demoBadge": { mr: "डेमो डेटा", hi: "डेमो डेटा", en: "Demo data" },
+  "common.voiceBadge": { mr: "आवाज", hi: "आवाज़", en: "Voice" },
+  "common.manualBadge": { mr: "स्वतः", hi: "मैन्युअल", en: "Manual" },
+  "common.errorGeneric": {
+    mr: "काहीतरी चूक झाली. पुन्हा प्रयत्न करा.",
+    hi: "कुछ गलत हो गया. फिर कोशिश करें.",
+    en: "Something went wrong. Please try again.",
+  },
+  "common.serverOfflineTitle": {
+    mr: "सर्व्हरशी संपर्क होत नाही",
+    hi: "सर्वर से संपर्क नहीं हो रहा",
+    en: "Cannot reach the server",
+  },
+  "common.serverOfflineBody": {
+    mr: "बॅकएंड सुरू असल्याची खात्री करा (पोर्ट ८०००). नंतर पुन्हा प्रयत्न करा.",
+    hi: "सुनिश्चित करें कि बैकएंड चल रहा है (पोर्ट 8000). फिर कोशिश करें.",
+    en: "Make sure the backend is running on port 8000, then retry.",
+  },
+  "common.optional": { mr: "ऐच्छिक", hi: "वैकल्पिक", en: "optional" },
+  "common.items": { mr: "माल", hi: "उत्पाद", en: "items" },
+  "common.entries": { mr: "नोंदी", hi: "प्रविष्टियाँ", en: "entries" },
+  "common.viewAll": { mr: "सर्व पहा", hi: "सब देखें", en: "View all" },
+  "common.manage": { mr: "व्यवस्थापित करा", hi: "प्रबंधित करें", en: "Manage" },
+  "common.notAvailable": { mr: "उपलब्ध नाही", hi: "उपलब्ध नहीं", en: "Not available" },
+  "common.history": { mr: "इतिहास", hi: "इतिहास", en: "History" },
+  "common.name": { mr: "नाव", hi: "नाम", en: "Name" },
+  "common.phone": { mr: "फोन", hi: "फ़ोन", en: "Phone" },
+  "common.category": { mr: "प्रकार", hi: "श्रेणी", en: "Category" },
+  "common.customer": { mr: "ग्राहक", hi: "ग्राहक", en: "Customer" },
+  "common.product": { mr: "माल", hi: "उत्पाद", en: "Product" },
+  "common.time": { mr: "वेळ", hi: "समय", en: "Time" },
+  "common.description": { mr: "वर्णन", hi: "विवरण", en: "Description" },
+  "common.quantity": { mr: "प्रमाण", hi: "मात्रा", en: "Quantity" },
+  "common.month": { mr: "महिना", hi: "महीना", en: "Month" },
+  "common.noMatches": { mr: "काही सापडले नाही", hi: "कुछ नहीं मिला", en: "Nothing found" },
+  "common.loadFailed": {
+    mr: "माहिती लोड होऊ शकली नाही",
+    hi: "जानकारी लोड नहीं हो सकी",
+    en: "Could not load this data",
+  },
+
+  "nav.dashboard": { mr: "डॅशबोर्ड", hi: "डैशबोर्ड", en: "Dashboard" },
+  "nav.voice": { mr: "आवाज सहाय्यक", hi: "आवाज़ सहायक", en: "Voice assistant" },
+  "nav.sales": { mr: "विक्री", hi: "बिक्री", en: "Sales" },
+  "nav.customers": { mr: "ग्राहक व उधार", hi: "ग्राहक व उधार", en: "Customers & udhaar" },
+  "nav.inventory": { mr: "इन्व्हेंटरी", hi: "इन्वेंटरी", en: "Inventory" },
+  "nav.expenses": { mr: "खर्च", hi: "खर्च", en: "Expenses" },
+  "nav.reports": { mr: "अहवाल", hi: "रिपोर्ट", en: "Reports" },
+  "nav.settings": { mr: "सेटिंग्ज", hi: "सेटिंग्स", en: "Settings" },
+  "nav.more": { mr: "अधिक", hi: "और", en: "More" },
+  "nav.menu": { mr: "मेनू", hi: "मेनू", en: "Menu" },
+
+  "dashboard.title": { mr: "डॅशबोर्ड", hi: "डैशबोर्ड", en: "Dashboard" },
+  "dashboard.subtitle": {
+    mr: "दुकानाचा आजचा आढावा",
+    hi: "आज का दुकान सारांश",
+    en: "Your shop at a glance",
+  },
+  "dashboard.hello": { mr: "नमस्कार", hi: "नमस्ते", en: "Namaste" },
+  "dashboard.todaysSales": { mr: "आजची विक्री", hi: "आज की बिक्री", en: "Today's sales" },
+  "dashboard.todaysExpenses": { mr: "आजचा खर्च", hi: "आज का खर्च", en: "Today's expenses" },
+  "dashboard.grossProfit": { mr: "एकूण नफा", hi: "कुल मुनाफ़ा", en: "Gross profit" },
+  "dashboard.outstanding": { mr: "एकूण उधार", hi: "कुल उधार", en: "Outstanding udhaar" },
+  "dashboard.inventoryItems": { mr: "मालाचे प्रकार", hi: "कुल उत्पाद", en: "Products" },
+  "dashboard.lowStock": { mr: "कमी स्टॉक", hi: "कम स्टॉक", en: "Low stock" },
+  "dashboard.inventoryValue": { mr: "स्टॉकचे मूल्य", hi: "स्टॉक मूल्य", en: "Stock value" },
+  "dashboard.recentActivity": { mr: "अलीकडील व्यवहार", hi: "हाल के लेन-देन", en: "Recent activity" },
+  "dashboard.salesTrend": { mr: "विक्री आणि खर्च", hi: "बिक्री और खर्च", en: "Sales and expenses" },
+  "dashboard.noActivity": {
+    mr: "अजून कोणताही व्यवहार नाही",
+    hi: "अभी कोई लेन-देन नहीं",
+    en: "No transactions yet",
+  },
+  "dashboard.profitEstimate": { mr: "अंदाजे", hi: "अनुमानित", en: "Estimate" },
+  "dashboard.profitUnavailableShort": {
+    mr: "उपलब्ध नाही",
+    hi: "उपलब्ध नहीं",
+    en: "Not available",
+  },
+  "dashboard.profitUnavailableHint": {
+    mr: "खरेदी किंमती भरल्यावर नफा दिसेल",
+    hi: "खरीद कीमत भरने पर मुनाफ़ा दिखेगा",
+    en: "Add purchase prices to see profit",
+  },
+  "dashboard.quickActions": { mr: "पटकन करा", hi: "तुरंत करें", en: "Quick actions" },
+  "dashboard.newSale": { mr: "नवीन विक्री", hi: "नई बिक्री", en: "New sale" },
+  "dashboard.addUdhaar": { mr: "उधार द्या", hi: "उधार दें", en: "Give udhaar" },
+  "dashboard.addExpense": { mr: "खर्च जोडा", hi: "खर्च जोड़ें", en: "Add expense" },
+  "dashboard.talkNow": { mr: "बोलून नोंदवा", hi: "बोलकर दर्ज करें", en: "Speak to record" },
+  "dashboard.emptyTitle": { mr: "आपले दुकान सुरू करा", hi: "अपनी दुकान शुरू करें", en: "Set up your shop" },
+  "dashboard.emptyBody": {
+    mr: "पहिला माल जोडा, किंवा डेमो डेटा लोड करून सर्व सुविधा पाहा.",
+    hi: "पहला उत्पाद जोड़ें, या डेमो डेटा लोड करके सब देखें.",
+    en: "Add your first product, or load demo data to explore the app.",
+  },
+  "dashboard.loadDemo": { mr: "डेमो डेटा लोड करा", hi: "डेमो डेटा लोड करें", en: "Load demo data" },
+  "dashboard.addFirstProduct": { mr: "माल जोडा", hi: "उत्पाद जोड़ें", en: "Add a product" },
+  "dashboard.demoLoaded": { mr: "डेमो डेटा लोड झाला", hi: "डेमो डेटा लोड हुआ", en: "Demo data loaded" },
+  "dashboard.last7": { mr: "७ दिवस", hi: "7 दिन", en: "7 days" },
+  "dashboard.last14": { mr: "१४ दिवस", hi: "14 दिन", en: "14 days" },
+  "dashboard.last30": { mr: "३० दिवस", hi: "30 दिन", en: "30 days" },
+  "dashboard.lowStockEmpty": {
+    mr: "सर्व माल पुरेसा आहे",
+    hi: "सभी स्टॉक पर्याप्त है",
+    en: "All stock levels are fine",
+  },
+  "dashboard.salesShort": { mr: "विक्री", hi: "बिक्री", en: "sales" },
+  "dashboard.customersWithDues": {
+    mr: "बाकी असलेले ग्राहक",
+    hi: "बकाया ग्राहक",
+    en: "customers with dues",
+  },
+  "dashboard.stockLeft": { mr: "शिल्लक", hi: "शेष", en: "left" },
+  "dashboard.demoNotice": {
+    mr: "सध्या डेमो डेटा दिसत आहे. सेटिंग्जमधून कधीही काढा.",
+    hi: "अभी डेमो डेटा दिख रहा है. सेटिंग्स से कभी भी हटाएँ.",
+    en: "Demo data is shown. Remove it anytime from Settings.",
+  },
+
+  "voice.title": { mr: "आवाज सहाय्यक", hi: "आवाज़ सहायक", en: "Voice assistant" },
+  "voice.subtitle": {
+    mr: "मराठी, हिंदी किंवा इंग्रजीत बोला",
+    hi: "मराठी, हिंदी या अंग्रेज़ी में बोलें",
+    en: "Speak in Marathi, Hindi or English",
+  },
+  "voice.tapToSpeak": { mr: "माइक दाबा आणि बोला", hi: "माइक दबाएँ और बोलें", en: "Tap the mic and speak" },
+  "voice.listening": { mr: "ऐकत आहे… बोला", hi: "सुन रहा हूँ… बोलिए", en: "Listening… speak now" },
+  "voice.stopListening": { mr: "थांबवा", hi: "रोकें", en: "Stop" },
+  "voice.manualTitle": { mr: "किंवा लिहून पाठवा", hi: "या लिखकर भेजें", en: "Or type it" },
+  "voice.manualPlaceholder": {
+    mr: "उदा. आज २५०० रुपयांची विक्री झाली",
+    hi: "उदा. आज 2500 रुपये की बिक्री हुई",
+    en: "e.g. Record a sale of 2500 rupees",
+  },
+  "voice.send": { mr: "पाठवा", hi: "भेजें", en: "Send" },
+  "voice.examples": { mr: "असे बोला", hi: "ऐसे बोलें", en: "Try saying" },
+  "voice.interpreted": { mr: "समजलेले", hi: "समझा गया", en: "Interpreted as" },
+  "voice.confirmRecord": { mr: "होय, नोंदवा", hi: "हाँ, दर्ज करें", en: "Yes, record it" },
+  "voice.recorded": { mr: "नोंद झाली", hi: "दर्ज हो गया", en: "Recorded" },
+  "voice.tryAgain": { mr: "पुन्हा बोला", hi: "फिर बोलें", en: "Try again" },
+  "voice.unsupportedTitle": {
+    mr: "या ब्राउझरमध्ये आवाज ओळख उपलब्ध नाही",
+    hi: "इस ब्राउज़र में आवाज़ पहचान उपलब्ध नहीं है",
+    en: "Voice input is not available in this browser",
+  },
+  "voice.unsupportedBody": {
+    mr: "Chrome किंवा Edge वापरा, किंवा खाली लिहून सर्व काम करा. बाकी सर्व सुविधा चालू आहेत.",
+    hi: "Chrome या Edge इस्तेमाल करें, या नीचे लिखकर सब करें. बाकी सुविधाएँ चालू हैं.",
+    en: "Use Chrome or Edge, or type below. Everything else still works.",
+  },
+  "voice.speakReplies": { mr: "उत्तर ऐकवा", hi: "जवाब सुनें", en: "Speak replies" },
+  "voice.recent": { mr: "अलीकडील आदेश", hi: "हाल के आदेश", en: "Recent commands" },
+  "voice.noRecent": { mr: "अजून कोणताही आदेश नाही", hi: "अभी कोई आदेश नहीं", en: "No commands yet" },
+  "voice.yourCommand": { mr: "तुमचे बोलणे", hi: "आपका कथन", en: "You said" },
+  "voice.assistant": { mr: "सहाय्यक", hi: "सहायक", en: "Assistant" },
+  "voice.permissionDenied": {
+    mr: "माइकची परवानगी द्या आणि पुन्हा प्रयत्न करा.",
+    hi: "माइक की अनुमति दें और फिर कोशिश करें.",
+    en: "Allow microphone access and try again.",
+  },
+  "voice.noSpeech": {
+    mr: "आवाज ऐकू आला नाही. पुन्हा बोला.",
+    hi: "आवाज़ सुनाई नहीं दी. फिर बोलें.",
+    en: "I did not hear anything. Try again.",
+  },
+  "voice.listeningError": {
+    mr: "आवाज ओळखता आला नाही. लिहून पाठवा.",
+    hi: "आवाज़ पहचान नहीं हुई. लिखकर भेजें.",
+    en: "Could not recognise the speech. Please type it instead.",
+  },
+  "voice.newCustomerNote": {
+    mr: "नवीन ग्राहक तयार होईल",
+    hi: "नया ग्राहक बनेगा",
+    en: "A new customer will be created",
+  },
+  "voice.queryBadge": { mr: "उत्तर", hi: "जवाब", en: "Answer" },
+  "voice.details": { mr: "तपशील", hi: "विवरण", en: "Details" },
+  "voice.hintSpeak": {
+    mr: "माइक दाबून सुरुवात करा — उदा. ग्राहकाचे नाव, रक्कम आणि काम.",
+    hi: "माइक दबाकर शुरू करें — जैसे ग्राहक का नाम, रकम और काम.",
+    en: "Start with the mic — include the customer, amount and action.",
+  },
+  "voice.statusPreview": { mr: "पुष्टी बाकी", hi: "पुष्टि बाकी", en: "Awaiting confirmation" },
+  "voice.statusExecuted": { mr: "पूर्ण", hi: "पूर्ण", en: "Done" },
+  "voice.statusClarification": { mr: "स्पष्टता हवी", hi: "स्पष्टता चाहिए", en: "Needs clarification" },
+  "voice.statusAnswered": { mr: "उत्तर दिले", hi: "जवाब दिया", en: "Answered" },
+  "voice.statusFailed": { mr: "अयशस्वी", hi: "विफल", en: "Failed" },
+  "voice.statusDuplicate": { mr: "दुहेरी", hi: "दोहरा", en: "Duplicate" },
+  "voice.saving": { mr: "नोंद होत आहे…", hi: "दर्ज हो रहा है…", en: "Recording…" },
+
+  "intent.intentSale": { mr: "विक्री", hi: "बिक्री", en: "Sale" },
+  "intent.intentExpense": { mr: "खर्च", hi: "खर्च", en: "Expense" },
+  "intent.intentCredit": { mr: "उधार", hi: "उधार", en: "Udhaar" },
+  "intent.intentRepayment": { mr: "वसुली", hi: "वसूली", en: "Repayment" },
+  "intent.intentStock": { mr: "स्टॉक", hi: "स्टॉक", en: "Stock" },
+  "intent.intentQuerySales": { mr: "विक्रीची चौकशी", hi: "बिक्री जानकारी", en: "Sales query" },
+  "intent.intentQueryDue": { mr: "उधारीची चौकशी", hi: "उधार जानकारी", en: "Udhaar query" },
+  "intent.intentQueryCustomerSales": {
+    mr: "ग्राहकाची विक्री",
+    hi: "ग्राहक की बिक्री",
+    en: "Customer sales",
+  },
+  "intent.intentQueryExpense": { mr: "खर्चाची चौकशी", hi: "खर्च जानकारी", en: "Expense query" },
+  "intent.intentQueryProfit": { mr: "नफ्याची चौकशी", hi: "मुनाफ़े की जानकारी", en: "Profit query" },
+  "intent.intentQueryTopProducts": {
+    mr: "सर्वाधिक विकलेले",
+    hi: "सबसे ज़्यादा बिके",
+    en: "Top products",
+  },
+  "intent.intentQueryPending": {
+    mr: "बाकी उधार",
+    hi: "बकाया उधार",
+    en: "Pending udhaar",
+  },
+  "intent.intentQueryInventory": {
+    mr: "इन्व्हेंटरी चौकशी",
+    hi: "इन्वेंटरी जानकारी",
+    en: "Inventory query",
+  },
+  "intent.intentReport": { mr: "अहवाल", hi: "रिपोर्ट", en: "Report" },
+  "intent.intentUnknown": { mr: "समजले नाही", hi: "समझ नहीं आया", en: "Not understood" },
+
+  "sales.title": { mr: "विक्री", hi: "बिक्री", en: "Sales" },
+  "sales.subtitle": {
+    mr: "विक्री नोंदवा आणि इतिहास पहा",
+    hi: "बिक्री दर्ज करें और इतिहास देखें",
+    en: "Record sales and review your history",
+  },
+  "sales.newSale": { mr: "नवीन विक्री", hi: "नई बिक्री", en: "New sale" },
+  "sales.saleDate": { mr: "विक्रीची तारीख", hi: "बिक्री की तारीख", en: "Sale date" },
+  "sales.products": { mr: "माल", hi: "उत्पाद", en: "Products" },
+  "sales.addLine": { mr: "माल जोडा", hi: "उत्पाद जोड़ें", en: "Add product" },
+  "sales.removeLine": { mr: "काढा", hi: "हटाएँ", en: "Remove" },
+  "sales.qty": { mr: "प्रमाण", hi: "मात्रा", en: "Qty" },
+  "sales.price": { mr: "दर", hi: "दर", en: "Price" },
+  "sales.lineTotal": { mr: "रक्कम", hi: "रकम", en: "Line total" },
+  "sales.saleTotal": { mr: "एकूण रक्कम", hi: "कुल रकम", en: "Sale total" },
+  "sales.noteOptional": { mr: "नोंद (ऐच्छिक)", hi: "टिप्पणी (वैकल्पिक)", en: "Note (optional)" },
+  "sales.saveSale": { mr: "विक्री जतन करा", hi: "बिक्री सेव करें", en: "Save sale" },
+  "sales.totalOnly": { mr: "फक्त एकूण रक्कम", hi: "सिर्फ़ कुल रकम", en: "Total amount only" },
+  "sales.totalOnlyHint": {
+    mr: "मालाचा तपशील न देता दिवसाची एकूण विक्री नोंदवा. नफा अंदाजे दाखवला जाईल.",
+    hi: "उत्पाद विवरण के बिना दिन की कुल बिक्री दर्ज करें. मुनाफ़ा अनुमानित दिखेगा.",
+    en: "Record the day's total without item details. Profit will be shown as an estimate.",
+  },
+  "sales.history": { mr: "विक्री इतिहास", hi: "बिक्री इतिहास", en: "Sales history" },
+  "sales.noSales": {
+    mr: "या तारखेला विक्री नोंदवलेली नाही",
+    hi: "इस तारीख को कोई बिक्री दर्ज नहीं",
+    en: "No sales on this date",
+  },
+  "sales.view": { mr: "पहा", hi: "देखें", en: "View" },
+  "sales.cancelSale": { mr: "विक्री रद्द करा", hi: "बिक्री रद्द करें", en: "Cancel sale" },
+  "sales.cancelConfirmTitle": { mr: "विक्री रद्द करायची?", hi: "बिक्री रद्द करें?", en: "Cancel this sale?" },
+  "sales.cancelConfirmBody": {
+    mr: "मालाचा स्टॉक परत जोडला जाईल आणि ही विक्री आकडेवारीतून वगळली जाईल.",
+    hi: "स्टॉक वापस जोड़ा जाएगा और यह बिक्री आँकड़ों से हट जाएगी.",
+    en: "Stock will be restored and this sale will be excluded from totals.",
+  },
+  "sales.cancelled": { mr: "रद्द", hi: "रद्द", en: "Cancelled" },
+  "sales.completed": { mr: "पूर्ण", hi: "पूर्ण", en: "Completed" },
+  "sales.deleteSale": { mr: "कायमचे हटवा", hi: "स्थायी रूप से हटाएँ", en: "Delete permanently" },
+  "sales.deleteSaleBody": {
+    mr: "ही रद्द विक्री कायमची हटवायची? हे पुन्हा मिळणार नाही.",
+    hi: "यह रद्द बिक्री हमेशा के लिए हटाएँ? यह वापस नहीं आएगी.",
+    en: "Permanently delete this cancelled sale? This cannot be undone.",
+  },
+  "sales.saleDetails": { mr: "विक्रीचा तपशील", hi: "बिक्री विवरण", en: "Sale details" },
+  "sales.saleSaved": { mr: "विक्री नोंदवली", hi: "बिक्री दर्ज हुई", en: "Sale recorded" },
+  "sales.saleCancelled": { mr: "विक्री रद्द झाली. स्टॉक परत झाला.", hi: "बिक्री रद्द हुई. स्टॉक वापस आया.", en: "Sale cancelled and stock restored" },
+  "sales.saleDeleted": { mr: "विक्री हटवली", hi: "बिक्री हटाई गई", en: "Sale deleted" },
+  "sales.selectProduct": { mr: "माल निवडा", hi: "उत्पाद चुनें", en: "Select product" },
+  "sales.outOfStock": { mr: "स्टॉक नाही", hi: "स्टॉक नहीं", en: "Out of stock" },
+  "sales.summaryRevenue": { mr: "एकूण विक्री", hi: "कुल बिक्री", en: "Revenue" },
+  "sales.summaryCount": { mr: "विक्री संख्या", hi: "बिक्री संख्या", en: "Sales" },
+  "sales.filterAll": { mr: "सर्व", hi: "सब", en: "All" },
+  "sales.itemCount": { mr: "मालाच्या ओळी", hi: "उत्पाद पंक्तियाँ", en: "line items" },
+  "sales.totalAmount": { mr: "एकूण रक्कम", hi: "कुल रकम", en: "Total amount" },
+  "sales.noProducts": {
+    mr: "विक्री नोंदवण्यापूर्वी इन्व्हेंटरीमध्ये माल जोडा.",
+    hi: "बिक्री दर्ज करने से पहले इन्वेंटरी में उत्पाद जोड़ें.",
+    en: "Add products in Inventory before recording a sale.",
+  },
+
+  "customers.title": { mr: "ग्राहक आणि उधार", hi: "ग्राहक और उधार", en: "Customers & udhaar" },
+  "customers.subtitle": {
+    mr: "उधारीचा हिशोब नोंदींवरून आपोआप",
+    hi: "उधार का हिसाब प्रविष्टियों से अपने आप",
+    en: "Balances calculated automatically from the ledger",
+  },
+  "customers.addCustomer": { mr: "ग्राहक जोडा", hi: "ग्राहक जोड़ें", en: "Add customer" },
+  "customers.searchPlaceholder": {
+    mr: "ग्राहकाचे नाव शोधा",
+    hi: "ग्राहक का नाम खोजें",
+    en: "Search customers",
+  },
+  "customers.giveCredit": { mr: "उधार द्या", hi: "उधार दें", en: "Give credit" },
+  "customers.repayment": { mr: "वसुली नोंदवा", hi: "वसूली दर्ज करें", en: "Record repayment" },
+  "customers.credit": { mr: "उधार", hi: "उधार", en: "Credit" },
+  "customers.balance": { mr: "बाकी", hi: "बकाया", en: "Balance" },
+  "customers.noCustomers": {
+    mr: "अजून ग्राहक नाही. उधारीचा हिशोब ठेवण्यासाठी ग्राहक जोडा.",
+    hi: "अभी कोई ग्राहक नहीं. उधार का हिसाब रखने के लिए ग्राहक जोड़ें.",
+    en: "No customers yet. Add a customer to track udhaar.",
+  },
+  "customers.noEntries": {
+    mr: "अजून उधारीची नोंद नाही",
+    hi: "अभी कोई उधार प्रविष्टि नहीं",
+    en: "No udhaar entries yet",
+  },
+  "customers.pendingOnly": { mr: "फक्त बाकी असलेले", hi: "केवल बकाया", en: "Only pending" },
+  "customers.outstandingTotal": {
+    mr: "एकूण बाकी उधार",
+    hi: "कुल बकाया उधार",
+    en: "Total outstanding",
+  },
+  "customers.customersWithDues": {
+    mr: "बाकी असलेले ग्राहक",
+    hi: "बकाया ग्राहक",
+    en: "Customers with dues",
+  },
+  "customers.entryType": { mr: "नोंदीचा प्रकार", hi: "प्रविष्टि प्रकार", en: "Entry type" },
+  "customers.entrySaved": { mr: "नोंद जतन झाली", hi: "प्रविष्टि दर्ज हुई", en: "Entry saved" },
+  "customers.deleteEntry": { mr: "नोंद हटवा", hi: "प्रविष्टि हटाएँ", en: "Delete entry" },
+  "customers.deleteEntryBody": {
+    mr: "ही उधारीची नोंद हटवायची? बाकी पुन्हा मोजली जाईल.",
+    hi: "यह उधार प्रविष्टि हटाएँ? बकाया फिर गिना जाएगा.",
+    en: "Delete this ledger entry? The balance will be recalculated.",
+  },
+  "customers.totalCredit": { mr: "एकूण उधार दिले", hi: "कुल उधार दिया", en: "Total credit" },
+  "customers.totalRepaid": { mr: "एकूण वसुली", hi: "कुल वसूली", en: "Total repaid" },
+  "customers.noDues": {
+    mr: "कोणतीही उधारी बाकी नाही",
+    hi: "कोई उधार बकाया नहीं",
+    en: "No udhaar pending",
+  },
+  "customers.detailTitle": { mr: "ग्राहक तपशील", hi: "ग्राहक विवरण", en: "Customer details" },
+  "customers.newEntry": { mr: "नवीन नोंद", hi: "नई प्रविष्टि", en: "New entry" },
+  "customers.customerSaved": { mr: "ग्राहक जोडला", hi: "ग्राहक जोड़ा गया", en: "Customer added" },
+  "customers.deleteCustomer": { mr: "ग्राहक हटवा", hi: "ग्राहक हटाएँ", en: "Delete customer" },
+  "customers.deleteCustomerBody": {
+    mr: "हा ग्राहक हटवायचा?",
+    hi: "यह ग्राहक हटाएँ?",
+    en: "Delete this customer?",
+  },
+  "customers.ledger": { mr: "उधारीची नोंद", hi: "उधार बही", en: "Udhaar ledger" },
+  "customers.entryDate": { mr: "नोंदीची तारीख", hi: "प्रविष्टि की तारीख", en: "Entry date" },
+  "customers.phoneOptional": { mr: "फोन (ऐच्छिक)", hi: "फ़ोन (वैकल्पिक)", en: "Phone (optional)" },
+
+  "inventory.title": { mr: "इन्व्हेंटरी", hi: "इन्वेंटरी", en: "Inventory" },
+  "inventory.subtitle": {
+    mr: "स्टॉक, किंमत आणि कमी स्टॉकची सूचना",
+    hi: "स्टॉक, कीमत और कम स्टॉक अलर्ट",
+    en: "Stock, prices and low-stock alerts",
+  },
+  "inventory.addProduct": { mr: "माल जोडा", hi: "उत्पाद जोड़ें", en: "Add product" },
+  "inventory.productName": { mr: "मालाचे नाव", hi: "उत्पाद का नाम", en: "Product name" },
+  "inventory.purchasePrice": { mr: "खरेदी किंमत", hi: "खरीद कीमत", en: "Purchase price" },
+  "inventory.sellingPrice": { mr: "विक्री किंमत", hi: "बिक्री कीमत", en: "Selling price" },
+  "inventory.stock": { mr: "स्टॉक", hi: "स्टॉक", en: "Stock" },
+  "inventory.unit": { mr: "एकक", hi: "इकाई", en: "Unit" },
+  "inventory.lowStockThreshold": {
+    mr: "कमी स्टॉक मर्यादा",
+    hi: "कम स्टॉक सीमा",
+    en: "Low-stock threshold",
+  },
+  "inventory.stockValue": { mr: "स्टॉक मूल्य", hi: "स्टॉक मूल्य", en: "Stock value" },
+  "inventory.margin": { mr: "प्रति एकक फायदा", hi: "प्रति इकाई मार्जिन", en: "Margin" },
+  "inventory.editProduct": { mr: "माल बदला", hi: "उत्पाद बदलें", en: "Edit product" },
+  "inventory.adjustStock": { mr: "स्टॉक बदला", hi: "स्टॉक बदलें", en: "Adjust stock" },
+  "inventory.addStock": { mr: "स्टॉक वाढवा", hi: "स्टॉक बढ़ाएँ", en: "Add stock" },
+  "inventory.reduceStock": { mr: "स्टॉक कमी करा", hi: "स्टॉक घटाएँ", en: "Reduce stock" },
+  "inventory.quantityChange": {
+    mr: "प्रमाण (+ किंवा −)",
+    hi: "मात्रा (+ या −)",
+    en: "Quantity change (+ or −)",
+  },
+  "inventory.movementKind": { mr: "कारण", hi: "कारण", en: "Reason" },
+  "inventory.purchase": { mr: "खरेदी", hi: "खरीद", en: "Purchase" },
+  "inventory.adjustment": { mr: "समायोजन", hi: "समायोजन", en: "Adjustment" },
+  "inventory.noProducts": {
+    mr: "अजून माल नाही. विक्री नोंदवण्यासाठी पहिला माल जोडा.",
+    hi: "अभी कोई उत्पाद नहीं. बिक्री दर्ज करने के लिए पहला उत्पाद जोड़ें.",
+    en: "No products yet. Add your first product to start recording sales.",
+  },
+  "inventory.lowOnly": { mr: "फक्त कमी स्टॉक", hi: "केवल कम स्टॉक", en: "Low stock only" },
+  "inventory.allCategories": { mr: "सर्व प्रकार", hi: "सभी श्रेणियाँ", en: "All categories" },
+  "inventory.deleteProduct": { mr: "माल हटवा", hi: "उत्पाद हटाएँ", en: "Delete product" },
+  "inventory.deleteProductBody": {
+    mr: "हा माल हटवायचा? हे पुन्हा मिळणार नाही.",
+    hi: "यह उत्पाद हटाएँ? यह वापस नहीं आएगा.",
+    en: "Delete this product? This cannot be undone.",
+  },
+  "inventory.productSaved": { mr: "माल जतन झाला", hi: "उत्पाद सेव हुआ", en: "Product saved" },
+  "inventory.stockUpdated": { mr: "स्टॉक बदलला", hi: "स्टॉक बदला गया", en: "Stock updated" },
+  "inventory.movements": { mr: "स्टॉक हालचाली", hi: "स्टॉक गतिविधि", en: "Stock movements" },
+  "inventory.totalItems": { mr: "एकूण माल", hi: "कुल उत्पाद", en: "Products" },
+  "inventory.searchPlaceholder": { mr: "माल शोधा", hi: "उत्पाद खोजें", en: "Search products" },
+  "inventory.categoryPlaceholder": { mr: "उदा. धान्य", hi: "उदा. अनाज", en: "e.g. Grains" },
+  "inventory.unitPlaceholder": { mr: "उदा. किलो, पॅकेट", hi: "उदा. किलो, पैकेट", en: "e.g. kg, packet" },
+  "inventory.stockHint": {
+    mr: "स्टॉक कमी झाल्यावर सूचना दाखवली जाईल.",
+    hi: "स्टॉक कम होने पर अलर्ट दिखेगा.",
+    en: "You will see an alert when stock runs low.",
+  },
+  "inventory.openingStock": { mr: "सुरुवातीचा स्टॉक", hi: "शुरुआती स्टॉक", en: "Opening stock" },
+
+  "expenses.title": { mr: "खर्च", hi: "खर्च", en: "Expenses" },
+  "expenses.subtitle": {
+    mr: "दुकानाचा दैनंदिन खर्च",
+    hi: "दुकान का रोज़ का खर्च",
+    en: "Track your daily shop expenses",
+  },
+  "expenses.addExpense": { mr: "खर्च जोडा", hi: "खर्च जोड़ें", en: "Add expense" },
+  "expenses.electricity": { mr: "वीज", hi: "बिजली", en: "Electricity" },
+  "expenses.rent": { mr: "भाडे", hi: "किराया", en: "Rent" },
+  "expenses.transport": { mr: "वाहतूक", hi: "परिवहन", en: "Transport" },
+  "expenses.packaging": { mr: "पॅकिंग", hi: "पैकिंग", en: "Packaging" },
+  "expenses.other": { mr: "इतर", hi: "अन्य", en: "Other" },
+  "expenses.noExpenses": {
+    mr: "या महिन्यात खर्च नोंदवलेला नाही",
+    hi: "इस महीने कोई खर्च दर्ज नहीं",
+    en: "No expenses recorded this month",
+  },
+  "expenses.expenseSaved": { mr: "खर्च नोंदवला", hi: "खर्च दर्ज हुआ", en: "Expense recorded" },
+  "expenses.monthTotal": { mr: "या महिन्याचा खर्च", hi: "इस महीने का खर्च", en: "This month" },
+  "expenses.byCategory": { mr: "प्रकारानुसार", hi: "श्रेणी के अनुसार", en: "By category" },
+  "expenses.deleteExpenseBody": {
+    mr: "हा खर्च हटवायचा?",
+    hi: "यह खर्च हटाएँ?",
+    en: "Delete this expense?",
+  },
+  "expenses.filterCategory": { mr: "प्रकारानुसार फिल्टर", hi: "श्रेणी फ़िल्टर", en: "Filter by category" },
+  "expenses.todayLabel": { mr: "आजचा खर्च", hi: "आज का खर्च", en: "Today" },
+
+  "reports.title": { mr: "अहवाल", hi: "रिपोर्ट", en: "Reports" },
+  "reports.subtitle": {
+    mr: "दैनिक आणि मासिक व्यवसाय सारांश",
+    hi: "दैनिक और मासिक व्यवसाय सारांश",
+    en: "Daily and monthly business summaries",
+  },
+  "reports.daily": { mr: "दैनिक", hi: "दैनिक", en: "Daily" },
+  "reports.monthly": { mr: "मासिक", hi: "मासिक", en: "Monthly" },
+  "reports.selectDate": { mr: "तारीख निवडा", hi: "तारीख चुनें", en: "Choose a date" },
+  "reports.selectMonth": { mr: "महिना निवडा", hi: "महीना चुनें", en: "Choose a month" },
+  "reports.summary": { mr: "सारांश", hi: "सारांश", en: "Summary" },
+  "reports.narrative": { mr: "सोपा अहवाल", hi: "सरल रिपोर्ट", en: "Plain-language summary" },
+  "reports.speakSummary": { mr: "अहवाल ऐकवा", hi: "रिपोर्ट सुनें", en: "Listen to summary" },
+  "reports.salesRevenue": { mr: "विक्री उत्पन्न", hi: "बिक्री राजस्व", en: "Sales revenue" },
+  "reports.cogs": {
+    mr: "विकलेल्या मालाची खरेदी किंमत",
+    hi: "बेचे गए माल की लागत",
+    en: "Cost of goods sold",
+  },
+  "reports.netProfit": { mr: "खर्च वजा करून नफा", hi: "खर्च घटाकर मुनाफ़ा", en: "After expenses" },
+  "reports.profitBasisExact": {
+    mr: "खरेदी किमतींवर आधारित",
+    hi: "खरीद कीमतों पर आधारित",
+    en: "Based on saved purchase prices",
+  },
+  "reports.profitBasisEstimated": {
+    mr: "अंदाजे — काही विक्रीचा तपशील नाही",
+    hi: "अनुमानित — कुछ बिक्री का विवरण नहीं",
+    en: "Estimated — some sales lack item costs",
+  },
+  "reports.profitBasisUnavailable": {
+    mr: "खरेदी किंमत नसल्याने नफा उपलब्ध नाही",
+    hi: "खरीद कीमत न होने से मुनाफ़ा उपलब्ध नहीं",
+    en: "Profit unavailable without purchase costs",
+  },
+  "reports.salesByProduct": { mr: "मालानुसार विक्री", hi: "उत्पाद के अनुसार बिक्री", en: "Sales by product" },
+  "reports.qtySold": { mr: "विकलेले प्रमाण", hi: "बेची मात्रा", en: "Quantity sold" },
+  "reports.revenue": { mr: "उत्पन्न", hi: "राजस्व", en: "Revenue" },
+  "reports.expenseBreakdown": { mr: "खर्चाची विभागणी", hi: "खर्च का विभाजन", en: "Expense breakdown" },
+  "reports.creditActivity": { mr: "उधारीची हालचाल", hi: "उधार गतिविधि", en: "Udhaar activity" },
+  "reports.creditGiven": { mr: "उधार दिले", hi: "उधार दिया", en: "Credit given" },
+  "reports.repayments": { mr: "वसुली", hi: "वसूली", en: "Repayments" },
+  "reports.outstanding": { mr: "बाकी उधार", hi: "बकाया उधार", en: "Outstanding" },
+  "reports.transactions": { mr: "व्यवहार", hi: "लेन-देन", en: "Transactions" },
+  "reports.noSalesInPeriod": {
+    mr: "या कालावधीत विक्री नाही",
+    hi: "इस अवधि में बिक्री नहीं",
+    en: "No sales in this period",
+  },
+  "reports.expensesTotal": { mr: "एकूण खर्च", hi: "कुल खर्च", en: "Total expenses" },
+  "reports.estimated": { mr: "अंदाजे", hi: "अनुमानित", en: "Estimated" },
+  "reports.period": { mr: "कालावधी", hi: "अवधि", en: "Period" },
+
+  "settings.title": { mr: "सेटिंग्ज", hi: "सेटिंग्स", en: "Settings" },
+  "settings.subtitle": {
+    mr: "दुकानाची माहिती आणि डेटा",
+    hi: "दुकान की जानकारी और डेटा",
+    en: "Shop details and data",
+  },
+  "settings.shopProfile": { mr: "दुकानाची माहिती", hi: "दुकान की जानकारी", en: "Shop profile" },
+  "settings.shopName": { mr: "दुकानाचे नाव", hi: "दुकान का नाम", en: "Shop name" },
+  "settings.ownerName": { mr: "मालकाचे नाव", hi: "मालिक का नाम", en: "Owner name" },
+  "settings.language": { mr: "भाषा", hi: "भाषा", en: "Language" },
+  "settings.saveProfile": { mr: "जतन करा", hi: "सेव करें", en: "Save changes" },
+  "settings.saved": { mr: "जतन झाले", hi: "सेव हो गया", en: "Saved" },
+  "settings.demoData": { mr: "डेमो डेटा", hi: "डेमो डेटा", en: "Demo data" },
+  "settings.demoExplain": {
+    mr: "खोटे ग्राहक आणि माल — फक्त प्रात्यक्षिकासाठी. कधीही काढू शकता.",
+    hi: "नकली ग्राहक और उत्पाद — केवल प्रदर्शन के लिए. कभी भी हटा सकते हैं.",
+    en: "Fictional customers and products for demonstration only. You can remove them anytime.",
+  },
+  "settings.loadDemoData": { mr: "डेमो डेटा लोड करा", hi: "डेमो डेटा लोड करें", en: "Load demo data" },
+  "settings.removeDemoData": { mr: "डेमो डेटा काढा", hi: "डेमो डेटा हटाएँ", en: "Remove demo data" },
+  "settings.demoRemoveConfirm": {
+    mr: "सर्व डेमो नोंदी काढायच्या?",
+    hi: "सभी डेमो प्रविष्टियाँ हटाएँ?",
+    en: "Remove all demo records?",
+  },
+  "settings.resetData": { mr: "सर्व डेटा रीसेट करा", hi: "सारा डेटा रीसेट करें", en: "Reset all data" },
+  "settings.resetExplain": {
+    mr: "सर्व माल, ग्राहक, विक्री, खर्च आणि उधारी कायमची हटवली जाईल. हे पुन्हा मिळणार नाही.",
+    hi: "सभी उत्पाद, ग्राहक, बिक्री, खर्च और उधार हमेशा के लिए हटेंगे. यह वापस नहीं आएगा.",
+    en: "All products, customers, sales, expenses and udhaar will be deleted permanently. This cannot be undone.",
+  },
+  "settings.resetConfirmTitle": { mr: "सर्व डेटा हटवायचा?", hi: "सारा डेटा हटाएँ?", en: "Delete all data?" },
+  "settings.resetConfirmBody": {
+    mr: "ही क्रिया परत करता येत नाही.",
+    hi: "यह क्रिया वापस नहीं की जा सकती.",
+    en: "This action cannot be undone.",
+  },
+  "settings.resetDone": { mr: "सर्व डेटा हटवला", hi: "सारा डेटा हटा दिया", en: "All data deleted" },
+  "settings.about": { mr: "याबद्दल", hi: "इसके बारे में", en: "About" },
+  "settings.aboutBody": {
+    mr: "दुकानमित्र हे आवाज-प्रथम व्यवसाय सहाय्यक आहे. डेटा तुमच्या संगणकावर SQLite मध्ये राहतो; कोणतीही API की लागत नाही.",
+    hi: "दुकानमित्र आवाज़-प्रथम व्यापार सहायक है. डेटा आपके कंप्यूटर पर SQLite में रहता है; किसी API कुंजी की ज़रूरत नहीं.",
+    en: "DukaanMitra is a voice-first business assistant. Data stays on your computer in SQLite; no API keys are needed.",
+  },
+  "settings.voiceSupport": { mr: "आवाज ओळख", hi: "आवाज़ पहचान", en: "Voice support" },
+  "settings.voiceSupportYes": { mr: "उपलब्ध", hi: "उपलब्ध", en: "Available" },
+  "settings.voiceSupportNo": {
+    mr: "उपलब्ध नाही — Chrome/Edge वापरा",
+    hi: "उपलब्ध नहीं — Chrome/Edge इस्तेमाल करें",
+    en: "Not available — use Chrome or Edge",
+  },
+  "settings.dataCounts": { mr: "डेटा", hi: "डेटा", en: "Data" },
+  "settings.confirmLoadDemo": { mr: "डेमो डेटा लोड करायचा?", hi: "डेमो डेटा लोड करें?", en: "Load demo data?" },
+  "settings.confirmLoadDemoBody": {
+    mr: "खोटे ग्राहक, माल आणि व्यवहार तयार होतील.",
+    hi: "नकली ग्राहक, उत्पाद और लेन-देन बनेंगे.",
+    en: "Fictional customers, products and transactions will be created.",
+  },
+  "settings.version": { mr: "आवृत्ती", hi: "संस्करण", en: "Version" },
+  "settings.profileSaved": { mr: "दुकानाची माहिती जतन झाली", hi: "दुकान की जानकारी सेव हुई", en: "Shop profile saved" },
+
+  "nav.history": { mr: "व्यवहार इतिहास", hi: "लेन-देन इतिहास", en: "History" },
+
+  "history.title": { mr: "व्यवहार इतिहास", hi: "लेन-देन इतिहास", en: "Transaction history" },
+  "history.subtitle": {
+    mr: "सर्व विक्री, उधार, स्टॉक आणि खर्च एकत्र",
+    hi: "सभी बिक्री, उधार, स्टॉक और खर्च एक जगह",
+    en: "Every sale, udhaar, stock and expense entry in one place",
+  },
+  "history.period": { mr: "कालावधी", hi: "अवधि", en: "Period" },
+  "history.today": { mr: "आज", hi: "आज", en: "Today" },
+  "history.yesterday": { mr: "काल", hi: "कल", en: "Yesterday" },
+  "history.week": { mr: "हा आठवडा", hi: "यह हफ्ता", en: "This week" },
+  "history.month": { mr: "हा महिना", hi: "यह महीना", en: "This month" },
+  "history.all": { mr: "सर्व", hi: "सब", en: "All time" },
+  "history.custom": { mr: "स्वतःचा कालावधी", hi: "अपनी अवधि", en: "Custom range" },
+  "history.from": { mr: "पासून", hi: "से", en: "From" },
+  "history.to": { mr: "पर्यंत", hi: "तक", en: "To" },
+  "history.type": { mr: "व्यवहाराचा प्रकार", hi: "लेन-देन प्रकार", en: "Transaction type" },
+  "history.allTypes": { mr: "सर्व प्रकार", hi: "सभी प्रकार", en: "All types" },
+  "history.paymentStatus": { mr: "भुगतान स्थिती", hi: "भुगतान स्थिति", en: "Payment status" },
+  "history.allPayments": { mr: "सर्व भुगतान", hi: "सभी भुगतान", en: "All payments" },
+  "history.source": { mr: "स्रोत", hi: "स्रोत", en: "Source" },
+  "history.allSources": { mr: "सर्व स्रोत", hi: "सभी स्रोत", en: "All sources" },
+  "history.customer": { mr: "ग्राहक", hi: "ग्राहक", en: "Customer" },
+  "history.allCustomers": { mr: "सर्व ग्राहक", hi: "सभी ग्राहक", en: "All customers" },
+  "history.product": { mr: "माल", hi: "उत्पाद", en: "Product" },
+  "history.allProducts": { mr: "सर्व माल", hi: "सभी उत्पाद", en: "All products" },
+  "history.noEntries": {
+    mr: "या फिल्टरसाठी कोणताही व्यवहार नाही",
+    hi: "इस फ़िल्टर के लिए कोई लेन-देन नहीं",
+    en: "No transactions match these filters",
+  },
+  "history.sales": { mr: "विक्री", hi: "बिक्री", en: "Sales" },
+  "history.expenses": { mr: "खर्च", hi: "खर्च", en: "Expenses" },
+  "history.creditGiven": { mr: "उधार दिले", hi: "उधार दिया", en: "Credit given" },
+  "history.repayments": { mr: "वसुली", hi: "वसूली", en: "Repayments" },
+  "history.stockPurchases": { mr: "स्टॉक खरेदी", hi: "स्टॉक खरीद", en: "Stock purchases" },
+  "history.showing": { mr: "दाखवत आहे", hi: "दिखा रहे हैं", en: "Showing" },
+  "history.of": { mr: "पैकी", hi: "में से", en: "of" },
+  "history.typeSale": { mr: "विक्री", hi: "बिक्री", en: "Sale" },
+  "history.typeCredit": { mr: "उधार दिले", hi: "उधार दिया", en: "Credit" },
+  "history.typeRepayment": { mr: "वसुली", hi: "वसूली", en: "Repayment" },
+  "history.typeStockPurchase": { mr: "स्टॉक खरेदी", hi: "स्टॉक खरीद", en: "Stock purchase" },
+  "history.typeStockAdjustment": { mr: "स्टॉक समायोजन", hi: "स्टॉक समायोजन", en: "Stock adjustment" },
+  "history.typeExpense": { mr: "खर्च", hi: "खर्च", en: "Expense" },
+  "history.details": { mr: "व्यवहाराचा तपशील", hi: "लेन-देन विवरण", en: "Transaction details" },
+  "history.paymentBreakdown": { mr: "भुगतानाचा तपशील", hi: "भुगतान विवरण", en: "Payment breakdown" },
+  "history.paid": { mr: "भरले", hi: "भुगतान", en: "Paid" },
+  "history.credit": { mr: "उधार", hi: "उधार", en: "Credit" },
+  "history.sourceVoice": { mr: "आवाज", hi: "आवाज़", en: "Voice" },
+  "history.sourceManual": { mr: "स्वतः", hi: "मैन्युअल", en: "Manual" },
+  "history.sourceDemo": { mr: "डेमो", hi: "डेमो", en: "Demo" },
+
+  "sales.customer": { mr: "ग्राहक", hi: "ग्राहक", en: "Customer" },
+  "sales.selectCustomer": { mr: "ग्राहक निवडा (ऐच्छिक)", hi: "ग्राहक चुनें (वैकल्पिक)", en: "Select customer (optional)" },
+  "sales.walkIn": { mr: "रोख ग्राहक", hi: "नकद ग्राहक", en: "Walk-in customer" },
+  "sales.paymentStatus": { mr: "भुगतान", hi: "भुगतान", en: "Payment" },
+  "sales.paid": { mr: "पूर्ण भरले", hi: "पूरा भुगतान", en: "Paid in full" },
+  "sales.partial": { mr: "अंशतः भरले", hi: "आंशिक भुगतान", en: "Partly paid" },
+  "sales.unpaid": { mr: "उधार", hi: "उधार", en: "On udhaar" },
+  "sales.amountPaid": { mr: "भरलेली रक्कम", hi: "भुगतान की रकम", en: "Amount paid" },
+  "sales.paymentMethod": { mr: "भुगतान पद्धत", hi: "भुगतान विधि", en: "Payment method" },
+  "sales.methodCash": { mr: "रोख", hi: "नकद", en: "Cash" },
+  "sales.methodUpi": { mr: "UPI", hi: "UPI", en: "UPI" },
+  "sales.methodCard": { mr: "कार्ड", hi: "कार्ड", en: "Card" },
+  "sales.methodDigital": { mr: "डिजिटल", hi: "डिजिटल", en: "Digital" },
+  "sales.methodOther": { mr: "इतर", hi: "अन्य", en: "Other" },
+  "sales.creditSales": { mr: "उधार विक्री", hi: "उधार बिक्री", en: "Credit sales" },
+  "sales.collected": { mr: "मिळालेली रक्कम", hi: "प्राप्त रकम", en: "Collected" },
+  "sales.customerRequired": {
+    mr: "उधार किंवा अंशतः भुगतानासाठी ग्राहक निवडा.",
+    hi: "उधार या आंशिक भुगतान के लिए ग्राहक चुनें.",
+    en: "Select a customer for a credit or partly paid sale.",
+  },
+  "sales.partialAmountRequired": {
+    mr: "भरलेली रक्कम एकूण रकमेपेक्षा कमी आणि शून्यापेक्षा जास्त असावी.",
+    hi: "भुगतान की रकम कुल से कम और शून्य से ज़्यादा होनी चाहिए.",
+    en: "The paid amount must be greater than zero and less than the total.",
+  },
+
+  "inventory.updatePrices": { mr: "या खरेदीच्या किमती", hi: "इस खरीद की कीमतें", en: "Prices for this purchase" },
+  "inventory.newPurchasePrice": { mr: "नवीन खरेदी किंमत", hi: "नई खरीद कीमत", en: "New purchase price" },
+  "inventory.newSellingPrice": { mr: "नवीन विक्री किंमत", hi: "नई बिक्री कीमत", en: "New selling price" },
+  "inventory.priceOptional": {
+    mr: "रिकामे ठेवल्यास जुनी किंमत वापरली जाईल.",
+    hi: "खाली छोड़ने पर पुरानी कीमत इस्तेमाल होगी.",
+    en: "Leave blank to keep the current price.",
+  },
+  "inventory.totalCost": { mr: "या खरेदीची एकूण किंमत", hi: "इस खरीद की कुल कीमत", en: "Total cost of this purchase" },
+
+  "expenses.salary": { mr: "कर्मचारी पगार", hi: "कर्मचारी वेतन", en: "Employee salary" },
+  "expenses.maintenance": { mr: "दुरुस्ती", hi: "रखरखाव", en: "Maintenance" },
+
+  "reports.weekly": { mr: "साप्ताहिक", hi: "साप्ताहिक", en: "Weekly" },
+  "reports.weekOf": { mr: "आठवडा", hi: "हफ्ता", en: "Week containing" },
+  "reports.cashReceived": { mr: "रोख मिळाले", hi: "नकद प्राप्त", en: "Cash received" },
+  "reports.digitalReceived": { mr: "डिजिटल मिळाले", hi: "डिजिटल प्राप्त", en: "Digital / UPI received" },
+  "reports.creditSales": { mr: "उधार विक्री", hi: "उधार बिक्री", en: "Credit sales" },
+  "reports.collected": { mr: "विक्रीवर मिळाले", hi: "बिक्री पर प्राप्त", en: "Collected on sales" },
+  "reports.netOperating": { mr: "निव्वळ ऑपरेटिंग निकाल", hi: "शुद्ध ऑपरेटिंग परिणाम", en: "Net operating result" },
+  "reports.topProduct": { mr: "सर्वाधिक विकला", hi: "सबसे ज़्यादा बिका", en: "Best seller" },
+  "reports.inventoryValue": { mr: "इन्व्हेंटरी मूल्य", hi: "इन्वेंटरी मूल्य", en: "Inventory value" },
+  "reports.accountingNote": {
+    mr: "विक्री उत्पन्न, मिळालेली रक्कम, उधार विक्री, खर्च आणि खरेदी किंमत वेगळे दाखवले आहेत. खरेदी किंमत अपूर्ण असल्यास नफा अंदाजे आहे.",
+    hi: "बिक्री राजस्व, प्राप्त रकम, उधार बिक्री, खर्च और खरीद लागत अलग दिखाए गए हैं. खरीद कीमत अधूरी होने पर मुनाफ़ा अनुमानित है.",
+    en: "Sales revenue, money collected, credit sales, expenses and cost of goods are shown separately. If purchase costs are missing, profit is an estimate.",
+  },
+
+  "voice.autoSaved": { mr: "आपोआप जतन झाले", hi: "अपने आप सेव हुआ", en: "Saved automatically" },
+  "voice.working": { mr: "समजून घेत आहे…", hi: "समझ रहा है…", en: "Working it out…" },
+  "voice.noConfirmNeeded": {
+    mr: "स्पष्ट आदेश लगेच जतन होतात. शंका असल्यास सहाय्यक विचारतो.",
+    hi: "साफ़ आदेश तुरंत सेव होते हैं. संदेह होने पर सहायक पूछता है.",
+    en: "Clear commands save immediately. The assistant asks when something is uncertain.",
+  },
+  "voice.items": { mr: "माल", hi: "उत्पाद", en: "Items" },
+  "voice.payment": { mr: "भुगतान", hi: "भुगतान", en: "Payment" },
+  "voice.statusAutoSaved": { mr: "जतन झाले", hi: "सेव हुआ", en: "Saved" },
+
+  "kind.kindSale": { mr: "विक्री", hi: "बिक्री", en: "Sale" },
+  "kind.kindExpense": { mr: "खर्च", hi: "खर्च", en: "Expense" },
+  "kind.kindCredit": { mr: "उधार दिले", hi: "उधार दिया", en: "Udhaar given" },
+  "kind.kindRepayment": { mr: "वसूली", hi: "वसूली", en: "Repayment" },
+};
+
+interface I18nValue {
+  lang: Lang;
+  setLang: (lang: Lang) => void;
+  t: (key: string) => string;
+}
+
+const I18nContext = createContext<I18nValue | null>(null);
+
+export function I18nProvider({ children }: { children: ReactNode }) {
+  const [lang, setLangState] = useState<Lang>(() => {
+    try {
+      const stored = localStorage.getItem("dm.lang");
+      if (stored === "mr" || stored === "hi" || stored === "en") return stored;
+    } catch {
+      // ignore storage failures
+    }
+    return "mr";
+  });
+
+  const setLang = useCallback((next: Lang) => {
+    setLangState(next);
+    try {
+      localStorage.setItem("dm.lang", next);
+    } catch {
+      // ignore storage failures
+    }
+  }, []);
+
+  useEffect(() => {
+    document.documentElement.lang = lang;
+  }, [lang]);
+
+  const t = useCallback(
+    (key: string) => STRINGS[key]?.[lang] ?? STRINGS[key]?.en ?? key,
+    [lang],
+  );
+
+  const value = useMemo(() => ({ lang, setLang, t }), [lang, setLang, t]);
+  return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
+}
+
+export function useI18n(): I18nValue {
+  const context = useContext(I18nContext);
+  if (!context) throw new Error("useI18n must be used inside I18nProvider");
+  return context;
+}
+
+export function hasStoredLanguage(): boolean {
+  try {
+    const stored = localStorage.getItem("dm.lang");
+    return stored === "mr" || stored === "hi" || stored === "en";
+  } catch {
+    return false;
+  }
+}

@@ -1,0 +1,30 @@
+name: dukaanmitra
+
+services:
+  api:
+    build:
+      context: ./backend
+    container_name: dukaanmitra-api
+    environment:
+      DATABASE_URL: sqlite:////app/data/dukaanmitra.db
+      CORS_ORIGINS: http://localhost:8080,http://127.0.0.1:8080
+      TZ: Asia/Kolkata
+    volumes:
+      - dukaanmitra-data:/app/data
+    ports:
+      - "8000:8000"
+    restart: unless-stopped
+
+  web:
+    build:
+      context: ./frontend
+    container_name: dukaanmitra-web
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "8080:80"
+    restart: unless-stopped
+
+volumes:
+  dukaanmitra-data:
