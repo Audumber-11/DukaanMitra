@@ -19,4 +19,19 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "backend"))
 
 from app.main import app  # noqa: E402
 
+# A brand-new serverless instance starts with an empty schema. Load the demo shop
+# once so a fresh deployment always shows a working, populated app.
+from sqlmodel import Session  # noqa: E402
+
+from app.database import engine  # noqa: E402
+from app.services.demo import demo_present, seed_demo_data  # noqa: E402
+
+if os.getenv("DUKAANMITRA_SEED_DEMO", "1") == "1":
+    try:
+        with Session(engine) as _session:
+            if not demo_present(_session):
+                seed_demo_data(_session)
+    except Exception as _exc:  # pragma: no cover - seeding must never break the API
+        print(f"demo seeding skipped: {_exc}")
+
 __all__ = ["app"]

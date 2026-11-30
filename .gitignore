@@ -30,3 +30,4 @@ Thumbs.db
 .freebuff/
 video-build/
 *.mp4
+!DukaanMitra-demo.mp4

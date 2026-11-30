@@ -465,6 +465,10 @@ dukaanmitra/
 
 ## Demo video and pitch deck
 
+- [**DukaanMitra-demo.mp4**](DukaanMitra-demo.mp4) — the full 5-minute narrated walkthrough
+  (1280×720): dashboard tour, a Marathi voice sale, an udhaar query, a repayment, command
+  history and settings. Narration text: [docs/VIDEO_NARRATION.md](docs/VIDEO_NARRATION.md).
+  Direct link for sharing: `https://github.com/Audumber-11/dukaanmitra/raw/main/DukaanMitra-demo.mp4`
 - [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md) — a shot-by-shot 3-minute recording plan with the
   exact phrases to speak and what should appear on screen.
 - [docs/PITCH_DECK.md](docs/PITCH_DECK.md) — a 10-slide deck outline, visual direction and a
